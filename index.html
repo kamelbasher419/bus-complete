@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bus Complete - Word Game</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Firebase Connection Status -->
+    <div id="firebase-status" class="firebase-status" style="display: none;">
+        <span id="firebase-status-text"></span>
+    </div>
+
+    <div class="container">
+        <!-- Phase 1: Lobby -->
+        <div id="lobby-screen" class="screen active">
+            <div class="lobby-container">
+                <h1 class="game-title">🚌 BUS COMPLETE</h1>
+                
+                <div class="lobby-options">
+                    <div class="option-card">
+                        <h2>Create Room</h2>
+                        <input type="text" id="create-nickname" placeholder="Enter your nickname" maxlength="20">
+                        
+                        <div class="rounds-selector">
+                            <label for="rounds-dropdown">🎯 Select Number of Rounds:</label>
+                            <div class="rounds-buttons">
+                                <button type="button" class="rounds-btn" data-rounds="3">3 Rounds</button>
+                                <button type="button" class="rounds-btn" data-rounds="5">5 Rounds</button>
+                                <button type="button" class="rounds-btn" data-rounds="10">10 Rounds</button>
+                            </div>
+                            <div id="selected-rounds-display" class="selected-rounds">Selected: 5 Rounds</div>
+                        </div>
+                        
+                        <button id="create-btn" class="btn btn-primary">Create Room</button>
+                    </div>
+                    
+                    <div class="divider">OR</div>
+                    
+                    <div class="option-card">
+                        <h2>Join Room</h2>
+                        <input type="text" id="join-code" placeholder="Room Code (4 digits)" maxlength="4">
+                        <input type="text" id="join-nickname" placeholder="Enter your nickname" maxlength="20">
+                        <button id="join-btn" class="btn btn-secondary">Join Room</button>
+                    </div>
+                </div>
+                
+                <div id="error-message" class="error-message"></div>
+            </div>
+        </div>
+
+        <!-- Phase 2: Waiting Room -->
+        <div id="waiting-room" class="screen">
+            <div class="waiting-container">
+                <div class="room-header">
+                    <h1>Room: <span id="room-code-display"></span></h1>
+                    <button id="copy-room-code-btn" class="btn-copy" title="Copy Room Code">
+                        📋 Copy Code
+                    </button>
+                </div>
+                
+                <div class="player-list-container">
+                    <h2>Players (<span id="player-count">0</span>)</h2>
+                    <ul id="player-list" class="player-list"></ul>
+                </div>
+                
+                <!-- Host Controls -->
+                <div id="host-controls" class="host-controls" style="display: none;">
+                    <div class="control-section">
+                        <h3>🎡 اختر الحرف المستهدف</h3>
+                        <div class="letter-selector">
+                            <button id="spin-wheel-btn" class="btn btn-primary btn-spin">🎯 SPIN WHEEL</button>
+                        </div>
+                        <div id="letter-wheel" class="letter-wheel" style="display: none;">
+                            <div class="wheel-container">
+                                <div class="wheel">
+                                    <div class="wheel-letters"></div>
+                                </div>
+                                <div class="wheel-pointer"></div>
+                            </div>
+                        </div>
+                        <div id="current-letter-display" class="current-letter"></div>
+                        <div class="manual-letter-selector" style="margin-top: 15px;">
+                            <p style="font-size: 0.9em; color: #666;">أو أدخل يدويا:</p>
+                            <input type="text" id="target-letter-input" placeholder="ا-ي" maxlength="1">
+                            <button id="set-letter-btn" class="btn btn-secondary">تعيين الحرف</button>
+                        </div>
+                    </div>
+                    
+                    <div class="button-group">
+                        <button id="start-round-btn" class="btn btn-success" disabled>Start Round</button>
+                        <button id="force-start-btn" class="btn btn-warning" disabled title="Start game immediately with current players">
+                            ⚡ FORCE START
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Player Waiting Message -->
+                <div id="player-waiting" class="waiting-message">
+                    <p>Waiting for host to start the game...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phase 3: Gameplay -->
+        <div id="gameplay-screen" class="screen">
+            <div class="gameplay-container">
+                <div class="game-header">
+                    <h1>🚌 BUS COMPLETE</h1>
+                    <div class="game-info">
+                        <div class="target-letter-display">
+                            الحرف المستهدف: <span id="game-target-letter">-</span>
+                        </div>
+                        <div class="timer-display">
+                            ⏱️ <span id="timer">--:--</span>
+                        </div>
+                        <div class="round-counter">
+                            🎯 Round: <span id="current-round">1</span> / <span id="total-rounds">5</span>
+                        </div>
+                        <div class="room-code-small">Room: <span id="game-room-code"></span></div>
+                    </div>
+                </div>
+                
+                <div class="progress-indicator">
+                    <div class="progress-bar">
+                        <div id="progress-fill" class="progress-fill"></div>
+                    </div>
+                    <div class="progress-text">
+                        <span id="progress-text">Fill all categories to enable BUS COMPLETE</span>
+                    </div>
+                </div>
+                
+                <div class="categories-grid">
+                    <div class="category-item">
+                        <label>Boy</label>
+                        <input type="text" id="answer-boy" class="answer-input" disabled>
+                    </div>
+                    <div class="category-item">
+                        <label>Girl</label>
+                        <input type="text" id="answer-girl" class="answer-input" disabled>
+                    </div>
+                    <div class="category-item">
+                        <label>Country</label>
+                        <input type="text" id="answer-country" class="answer-input" disabled>
+                    </div>
+                    <div class="category-item">
+                        <label>Food</label>
+                        <input type="text" id="answer-food" class="answer-input" disabled>
+                    </div>
+                    <div class="category-item">
+                        <label>City</label>
+                        <input type="text" id="answer-city" class="answer-input" disabled>
+                    </div>
+                </div>
+                
+                <button id="bus-complete-btn" class="btn btn-danger btn-large" disabled>
+                    🛑 BUS COMPLETE
+                </button>
+
+                <!-- Panic Timer -->
+                <div id="panic-timer" class="panic-timer" style="display: none;">
+                    <div class="panic-timer-content">
+                        <h2>⚡ SPEED BONUS ACTIVATED!</h2>
+                        <div class="panic-timer-circle">
+                            <span id="panic-timer-text">5</span>s
+                        </div>
+                        <p>💨 Hurry! Other players have <span id="panic-timer-text-2">5</span> seconds!</p>
+                        <audio id="panic-sound" style="display: none;">
+                            <source src="data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAAB9AAACABAAZGF0YQIAAAAAAA==" type="audio/wav">
+                        </audio>
+                    </div>
+                </div>
+                
+                <div id="round-stopped-message" class="stopped-message" style="display: none;">
+                    <p>Round stopped! Waiting for host verification...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phase 4: Verification (Host Only) -->
+        <div id="verification-screen" class="screen">
+            <div class="verification-container">
+                <h1>Verification Mode</h1>
+                <div class="target-letter-verify">
+                    الحرف المستهدف: <span id="verify-letter"></span>
+                </div>
+                
+                <div id="submissions-list" class="submissions-list"></div>
+                
+                <button id="back-to-lobby-btn" class="btn btn-secondary">Back to Lobby</button>
+            </div>
+        </div>
+
+        <!-- Phase 5: Results -->
+        <div id="results-screen" class="screen">
+            <div class="results-container">
+                <h1>Round Results</h1>
+                <div id="results-list" class="results-list"></div>
+                <div id="total-scores" class="total-scores" style="display: none;">
+                    <h2>Total Scores</h2>
+                    <div id="total-scores-list" class="total-scores-list"></div>
+                </div>
+                <button id="next-round-btn" class="btn btn-primary">Next Round</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <script type="module" src="client.js"></script>
+</body>
+</html>
